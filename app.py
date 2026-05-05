@@ -71,10 +71,22 @@ def main():
         with col1:
             st.metric("Price", f"{latest['close']:.2f}")
         with col2:
-            signal = "BUY" if latest['ma5'] > latest['ma20'] else "SELL"
+            try:
+                if pd.isna(latest['ma5']) or pd.isna(latest['ma20']):
+                    signal = "WAIT"
+                else:
+                    signal = "BUY" if latest['ma5'] > latest['ma20'] else "SELL"
+            except:
+                signal = "UNKNOWN"
             st.metric("MA Signal", signal)
         with col3:
-            bb_pos = "Upper" if latest['close'] > latest['bb_upper'] else ("Lower" if latest['close'] < latest['bb_lower'] else "Neutral")
+            try:
+                if pd.isna(latest['close']) or pd.isna(latest['bb_upper']) or pd.isna(latest['bb_lower']):
+                    bb_pos = "Neutral"
+                else:
+                    bb_pos = "Upper" if latest['close'] > latest['bb_upper'] else ("Lower" if latest['close'] < latest['bb_lower'] else "Neutral")
+            except:
+                bb_pos = "UNKNOWN"
             st.metric("BB Position", bb_pos)
 
     # Multi-Stock Screener (Optional feature for better UX)
@@ -99,12 +111,20 @@ def main():
             
             if not data.empty:
                 last = data.iloc[-1]
+                # Robust Calculation for Bulk Results
+                try:
+                    ma_signal = "WAIT" if pd.isna(last['ma5']) or pd.isna(last['ma20']) else ("BUY" if last['ma5'] > last['ma20'] else "SELL")
+                    bb_status = "Neutral" if pd.isna(last['close']) or pd.isna(last['bb_upper']) else ("Overbought" if last['close'] > last['bb_upper'] else ("Oversold" if last['close'] < last['bb_lower'] else "Neutral"))
+                    sto_k = f"{last['sto_k']:.2f}" if not pd.isna(last['sto_k']) else "N/A"
+                except:
+                    ma_signal, bb_status, sto_k = "ERROR", "ERROR", "N/A"
+
                 results.append({
                     "Ticker": t,
-                    "Price": last['close'],
-                    "MA Signal": "BUY" if last['ma5'] > last['ma20'] else "SELL",
-                    "Stoik K": f"{last['sto_k']:.2f}",
-                    "BB Status": "Overbought" if last['close'] > last['bb_upper'] else ("Oversold" if last['close'] < last['bb_lower'] else "Neutral")
+                    "Price": f"{last['close']:.2f}",
+                    "MA Signal": ma_signal,
+                    "Stoik K": sto_k,
+                    "BB Status": bb_status
                 })
             progress_bar.progress((i + 1) / len(top_tickers))
             

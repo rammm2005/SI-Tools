@@ -36,7 +36,18 @@ class DatabaseManager:
         df['ticker'] = ticker
         
         with sqlite3.connect(self.db_path) as conn:
-            df.to_sql('stock_data', conn, if_exists='append', index=False, method='multi')
+            # Create a temporary table to hold the new data
+            df.to_sql('temp_stock_data', conn, if_exists='replace', index=False)
+            
+            # Use INSERT OR REPLACE to merge temp data into main table
+            # This handles the PRIMARY KEY (ticker, date) constraint gracefully
+            conn.execute("""
+                INSERT OR REPLACE INTO stock_data 
+                (ticker, date, close, ma5, ma20, ma50, bb_upper, bb_lower, sto_k, sto_d)
+                SELECT ticker, date, close, ma5, ma20, ma50, bb_upper, bb_lower, sto_k, sto_d 
+                FROM temp_stock_data
+            """)
+            conn.execute("DROP TABLE temp_stock_data")
             # Handle duplicates if any by replacing (simple approach for this task)
             # In a real app, we'd use UPSERT or check existing dates
 

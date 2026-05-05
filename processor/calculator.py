@@ -18,15 +18,18 @@ class StockCalculator:
 
         # Bollinger Bands
         bb = ta.bbands(df['Close'], length=20, std=2)
-        if bb is not None:
-            df['bb_upper'] = bb['BBU_20_2.0']
-            df['bb_lower'] = bb['BBL_20_2.0']
+        if bb is not None and not bb.empty:
+            # Column names can vary, using iloc is more robust: 
+            # 0: BBL, 1: BBM, 2: BBU, 3: BBB, 4: BBP
+            df['bb_upper'] = bb.iloc[:, 2]
+            df['bb_lower'] = bb.iloc[:, 0]
 
         # Stochastic
         stoch = ta.stoch(df['High'], df['Low'], df['Close'], k=14, d=3)
-        if stoch is not None:
-            df['sto_k'] = stoch['STOCHk_14_3_3']
-            df['sto_d'] = stoch['STOCHd_14_3_3']
+        if stoch is not None and not stoch.empty:
+            # 0: STOCHk, 1: STOCHd
+            df['sto_k'] = stoch.iloc[:, 0]
+            df['sto_d'] = stoch.iloc[:, 1]
 
         # Cleanup: handle NaNs (e.g., from initial MA periods)
         # We might want to keep them or drop them depending on requirement
