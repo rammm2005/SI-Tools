@@ -69,7 +69,9 @@ def main():
         
         col1, col2, col3 = st.columns(3)
         with col1:
-            st.metric("Price", f"{latest['close']:.2f}")
+            # Formatting price with thousand separator (Indonesian style)
+            formatted_price = f"Rp {latest['close']:,.0f}".replace(",", ".")
+            st.metric("Price", formatted_price)
         with col2:
             try:
                 if pd.isna(latest['ma5']) or pd.isna(latest['ma20']):
@@ -121,7 +123,7 @@ def main():
 
                 results.append({
                     "Ticker": t,
-                    "Price": f"{last['close']:.2f}",
+                    "Price": f"Rp {last['close']:,.0f}".replace(",", "."),
                     "MA Signal": ma_signal,
                     "Stoik K": sto_k,
                     "BB Status": bb_status
